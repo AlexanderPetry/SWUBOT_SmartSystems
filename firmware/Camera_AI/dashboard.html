@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Assistant + Planner Dashboard</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container { max-width: 1400px; margin: 0 auto; }
+        header { text-align: center; color: white; margin-bottom: 30px; }
+        header h1 { font-size: 2.5em; margin-bottom: 10px; }
+        header p { font-size: 1.1em; opacity: 0.9; }
+        .dashboard {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+        @media (max-width: 1200px) { .dashboard { grid-template-columns: 1fr; } }
+        .panel {
+            background: white;
+            border-radius: 12px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+        }
+        .panel h2 {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 1.5em;
+            border-bottom: 2px solid #667eea;
+            padding-bottom: 10px;
+        }
+        .section { margin-bottom: 20px; }
+        .section:last-child { margin-bottom: 0; }
+        .status-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-top: 15px;
+        }
+        .status-card {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            border-left: 4px solid #667eea;
+        }
+        .status-label {
+            font-size: 0.85em;
+            color: #666;
+            text-transform: uppercase;
+            margin-bottom: 5px;
+        }
+        .status-value {
+            font-size: 1.5em;
+            font-weight: bold;
+            color: #333;
+            font-family: 'Courier New', monospace;
+        }
+        .timer-display {
+            font-size: 3em;
+            font-weight: bold;
+            text-align: center;
+            font-family: 'Courier New', monospace;
+            color: #667eea;
+            margin: 20px 0;
+            padding: 20px;
+            background: #f0f2ff;
+            border-radius: 8px;
+        }
+        .work-time-display {
+            font-size: 2.5em;
+            font-weight: bold;
+            text-align: center;
+            font-family: 'Courier New', monospace;
+            color: #764ba2;
+            margin: 20px 0;
+            padding: 20px;
+            background: #f8f3ff;
+            border-radius: 8px;
+        }
+        .state-badge {
+            display: inline-block;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-weight: bold;
+            font-size: 0.9em;
+            text-transform: uppercase;
+            margin-bottom: 15px;
+        }
+        .state-badge.running { background: #d4edda; color: #155724; }
+        .state-badge.paused { background: #fff3cd; color: #856404; }
+        .state-badge.stopped { background: #f8d7da; color: #721c24; }
+        .btn {
+            padding: 12px 20px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 0.95em;
+            transition: all 0.3s ease;
+            margin-right: 10px;
+            margin-bottom: 10px;
+        }
+        .btn-primary { background: #667eea; color: white; }
+        .btn-primary:hover { background: #5568d3; transform: translateY(-2px); }
+        .btn-secondary { background: #764ba2; color: white; }
+        .btn-secondary:hover { background: #653a88; transform: translateY(-2px); }
+        .btn-info { background: #17a2b8; color: white; }
+        .btn-info:hover { background: #138496; }
+        .btn-danger { background: #dc3545; color: white; }
+        .btn-danger:hover { background: #c82333; }
+        .btn-small { padding: 6px 12px; font-size: 0.85em; }
+        .sensor-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-top: 15px;
+        }
+        .sensor-card {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+            border: 2px solid #e0e0e0;
+        }
+        .sensor-label {
+            font-size: 0.85em;
+            color: #666;
+            text-transform: uppercase;
+            margin-bottom: 8px;
+        }
+        .sensor-value {
+            font-size: 1.8em;
+            font-weight: bold;
+            color: #667eea;
+        }
+        .afspraken-list { margin-top: 15px; }
+        .afspraak-item {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 6px;
+            margin-bottom: 10px;
+            border-left: 4px solid #667eea;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .afspraak-info { flex: 1; }
+        .afspraak-titel {
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 5px;
+        }
+        .afspraak-time {
+            font-size: 0.85em;
+            color: #666;
+            font-family: 'Courier New', monospace;
+        }
+        .afspraak-location {
+            font-size: 0.85em;
+            color: #999;
+            margin-top: 3px;
+        }
+        .status-message {
+            padding: 15px;
+            border-radius: 6px;
+            margin-bottom: 15px;
+            font-weight: 500;
+        }
+        .status-message.error { background: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
+        .status-message.success { background: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+        .status-message.info { background: #d1ecf1; color: #0c5460; border: 1px solid #bee5eb; }
+        .form-group { margin-bottom: 15px; }
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+            color: #333;
+        }
+        .form-group input {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 0.95em;
+        }
+        .form-group input:focus { outline: none; border-color: #667eea; box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1); }
+        .connection-status {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: white;
+            padding: 15px 20px;
+            border-radius: 8px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+            display: flex;
+            align-items: center;
+            font-size: 0.9em;
+            font-weight: bold;
+        }
+        .connection-status.online { border-left: 4px solid #28a745; color: #28a745; }
+        .connection-status.offline { border-left: 4px solid #dc3545; color: #dc3545; }
+        .status-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            margin-right: 8px;
+            animation: pulse 2s infinite;
+        }
+        .connection-status.online .status-dot { background: #28a745; }
+        .connection-status.offline .status-dot { background: #dc3545; animation: none; }
+        @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🤖 Smart Assistant Dashboard</h1>
+            <p>Real-time monitoring van je stem-assistent en afspraken</p>
+        </header>
+
+        <div class="dashboard">
+            <div class="panel">
+                <h2>🎤 Voice Assistant</h2>
+                <div id="status-message"></div>
+
+                <div class="section">
+                    <h3>Timer</h3>
+                    <div class="state-badge stopped" id="timer-state">STOPPED</div>
+                    <div class="timer-display" id="timer-display">00:00:00</div>
+                    <button class="btn btn-primary" onclick="sendCommand('start_timer')">Start/Resume</button>
+                    <button class="btn btn-secondary" onclick="sendCommand('pause_timer')">Pause</button>
+                </div>
+
+                <div class="section">
+                    <h3>Work Time</h3>
+                    <div class="work-time-display" id="work-time">00:00:00</div>
+                    <button class="btn btn-info btn-small" onclick="sendCommand('work_timer')">Announce</button>
+                </div>
+
+                <div class="section">
+                    <h3>🌡️ Environment</h3>
+                    <div class="sensor-grid">
+                        <div class="sensor-card">
+                            <div class="sensor-label">Temperature</div>
+                            <div class="sensor-value" id="temperature">--</div>
+                        </div>
+                        <div class="sensor-card">
+                            <div class="sensor-label">Humidity</div>
+                            <div class="sensor-value" id="humidity">--</div>
+                        </div>
+                        <div class="sensor-card">
+                            <div class="sensor-label">Air Quality</div>
+                            <div class="sensor-value" id="aqi">--</div>
+                        </div>
+                        <div class="sensor-card">
+                            <div class="sensor-label">TVOC</div>
+                            <div class="sensor-value" id="tvoc">--</div>
+                        </div>
+                    </div>
+                    <button class="btn btn-info btn-small" style="width: 100%; margin-top: 15px;" onclick="sendCommand('room_temp')">Check</button>
+                </div>
+
+                <div class="section">
+                    <h3>📊 Status</h3>
+                    <div class="status-grid">
+                        <div class="status-card">
+                            <div class="status-label">Last Command</div>
+                            <div class="status-value" id="last-command">None</div>
+                        </div>
+                        <div class="status-card">
+                            <div class="status-label">Confidence</div>
+                            <div class="status-value" id="last-confidence">0%</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="section">
+                    <h3>🧠 Focus</h3>
+                    <div class="status-grid">
+                        <div class="status-card">
+                            <div class="status-label">Attention</div>
+                            <div class="status-value" id="attention-label">N/A</div>
+                        </div>
+                        <div class="status-card">
+                            <div class="status-label">Attention conf.</div>
+                            <div class="status-value" id="attention-score">0%</div>
+                        </div>
+                    </div>
+                    <div style="margin-top:10px;font-size:0.9em;color:#555;" id="centering-msg">
+                        Geen gegevens
+                    </div>
+                </div>
+            </div>
+
+            <div class="panel">
+                <h2>📅 Planner</h2>
+
+                <div class="section">
+                    <h3>Nieuwe afspraak</h3>
+                    <div class="form-group">
+                        <label>Titel</label>
+                        <input type="text" id="titel-input" placeholder="Bijv. Werken...">
+                    </div>
+                    <div class="form-group">
+                        <label>Start</label>
+                        <input type="datetime-local" id="start-input">
+                    </div>
+                    <div class="form-group">
+                        <label>Einde</label>
+                        <input type="datetime-local" id="einde-input">
+                    </div>
+                    <div class="form-group">
+                        <label>Locatie</label>
+                        <input type="text" id="locatie-input" placeholder="Bijv. Thuis...">
+                    </div>
+                    <button class="btn btn-primary" style="width: 100%;" onclick="addAfspraak()">➕ Toevoegen</button>
+                </div>
+
+                <div class="section">
+                    <h3>Huidige afspraken</h3>
+                    <div class="afspraken-list" id="afspraken-list">
+                        <p style="color: #999; text-align: center; padding: 20px;">Geen afspraken...</p>
+                    </div>
+                </div>
+
+                <div class="section">
+                    <h3>📌 Vandaag</h3>
+                    <div class="afspraken-list" id="vandaag-list">
+                        <p style="color: #999; text-align: center; padding: 20px;">Geen afspraken vandaag</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="connection-status" id="connection-status">
+        <div class="status-dot"></div>
+        <span id="connection-text">Checking...</span>
+    </div>
+
+    <script>
+        const ASSISTANT_API = 'http://localhost:5000/api';
+        const PLANNER_API   = 'http://localhost:5001/api';
+
+        let assistantOnline = false;
+        let plannerOnline = false;
+        let camAudioOnline = false; // for focus/vision
+
+        // Periodic updates
+        setInterval(updateAssistantStatus, 1000);
+        setInterval(updateCameraAudioStatus, 1000);
+        setInterval(updateAfspraken, 5000);
+        setInterval(updateVandaag, 5000);
+        setInterval(checkConnectionStatus, 5000);
+
+        window.addEventListener('load', () => {
+            checkConnectionStatus();
+            updateAssistantStatus();
+            updateCameraAudioStatus();
+            updateAfspraken();
+            updateVandaag();
+        });
+
+        async function updateAssistantStatus() {
+            try {
+                const response = await fetch(`${ASSISTANT_API}/status`);
+                const data = await response.json();
+
+                document.getElementById('timer-display').textContent =
+                    data.timer_display || '00:00:00';
+
+                document.getElementById('timer-state').textContent =
+                    data.timer_state ? data.timer_state.toUpperCase() : 'STOPPED';
+
+                document.getElementById('timer-state').className =
+                    `state-badge ${data.timer_state || 'stopped'}`;
+
+                document.getElementById('work-time').textContent =
+                    data.work_time_display || '00:00:00';
+
+                document.getElementById('temperature').textContent =
+                    data.temperature != null ? data.temperature.toFixed(1) + '°C' : '--';
+
+                document.getElementById('humidity').textContent =
+                    data.humidity != null ? data.humidity.toFixed(1) + '%' : '--';
+
+                document.getElementById('aqi').textContent =
+                    data.aqi != null ? data.aqi : '--';
+
+                document.getElementById('tvoc').textContent =
+                    data.tvoc != null ? data.tvoc + ' ppb' : '--';
+
+                document.getElementById('last-command').textContent =
+                    data.last_command || 'None';
+
+                document.getElementById('last-confidence').textContent =
+                    data.last_confidence != null
+                        ? (data.last_confidence * 100).toFixed(1) + '%'
+                        : '0%';
+
+                assistantOnline = true;
+                updateConnectionStatusUI();
+            } catch (error) {
+                console.error('Error updateAssistantStatus:', error);
+                assistantOnline = false;
+                updateConnectionStatusUI();
+            }
+        }
+
+        // Read vision_result from /api/status on port 5000
+        async function updateCameraAudioStatus() {
+            try {
+                const response = await fetch(`${ASSISTANT_API}/status`);
+                const data = await response.json();
+
+                const v = data.vision_result && data.vision_result.data
+                    ? data.vision_result.data
+                    : null;
+
+                // attention_state like "FOCUSED (0.87)" from camera script
+                const att = v && v.attention_state ? v.attention_state : 'N/A';
+                let label = 'N/A';
+                let scoreText = '0%';
+
+                if (att !== 'N/A' && att.includes('(')) {
+                    label = att.split('(')[0].trim();
+                    const inside = att.split('(')[1].replace(')', '').trim();
+                    // inside is like "0.87" → 87%
+                    const val = parseFloat(inside);
+                    if (!isNaN(val)) {
+                        scoreText = (val * 100).toFixed(1) + '%';
+                    } else {
+                        scoreText = inside; // fallback
+                    }
+                } else {
+                    label = att;
+                }
+
+                document.getElementById('attention-label').textContent = label;
+                document.getElementById('attention-score').textContent = scoreText;
+
+                // Optional future fields if you add them to the payload
+                document.getElementById('kws-label').textContent =
+                    v && v.kws_label ? v.kws_label : 'None';
+
+                document.getElementById('kws-score').textContent =
+                    v && v.kws_score != null
+                        ? (v.kws_score * 100).toFixed(1) + '%'
+                        : '0%';
+
+                document.getElementById('centering-msg').textContent =
+                    v && v.center_status ? v.center_status : 'Geen gegevens';
+
+                camAudioOnline = !!v;
+                updateConnectionStatusUI();
+            } catch (error) {
+                console.error('Error updateCameraAudioStatus:', error);
+                camAudioOnline = false;
+                updateConnectionStatusUI();
+            }
+        }
+
+        async function sendCommand(command) {
+            try {
+                const response = await fetch(`${ASSISTANT_API}/command`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ command: command })
+                });
+
+                const data = await response.json();
+                if (data.success) {
+                    showStatusMessage(`✓ ${data.message}`, 'success');
+                } else {
+                    showStatusMessage(`✗ ${data.message}`, 'error');
+                }
+                setTimeout(updateAssistantStatus, 500);
+            } catch (error) {
+                showStatusMessage(`✗ Error: ${error.message}`, 'error');
+            }
+        }
+
+        async function addAfspraak() {
+            const titel = document.getElementById('titel-input').value;
+            const start = document.getElementById('start-input').value;
+            const einde = document.getElementById('einde-input').value;
+            const locatie = document.getElementById('locatie-input').value;
+
+            if (!titel || !start || !einde) {
+                showStatusMessage('✗ Vul alle velden in', 'error');
+                return;
+            }
+
+            try {
+                const response = await fetch(`${PLANNER_API}/afspraken`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        titel: titel,
+                        start: start.replace('T', ' '),
+                        einde: einde.replace('T', ' '),
+                        locatie: locatie
+                    })
+                });
+
+                const data = await response.json();
+                if (data.success) {
+                    showStatusMessage('✓ Afspraak toegevoegd', 'success');
+                    document.getElementById('titel-input').value = '';
+                    document.getElementById('start-input').value = '';
+                    document.getElementById('einde-input').value = '';
+                    document.getElementById('locatie-input').value = '';
+                    updateAfspraken();
+                    updateVandaag();
+                } else {
+                    showStatusMessage(`✗ ${data.error}`, 'error');
+                }
+            } catch (error) {
+                showStatusMessage(`✗ Error: ${error.message}`, 'error');
+            }
+        }
+
+        async function deleteAfspraak(id) {
+            if (!confirm('Verwijderen?')) return;
+
+            try {
+                const response = await fetch(`${PLANNER_API}/afspraken/${id}`, {
+                    method: 'DELETE'
+                });
+                const data = await response.json();
+
+                if (data.success) {
+                    showStatusMessage('✓ Afspraak verwijderd', 'success');
+                    updateAfspraken();
+                    updateVandaag();
+                } else {
+                    showStatusMessage(`✗ ${data.error}`, 'error');
+                }
+            } catch (error) {
+                showStatusMessage(`✗ Error: ${error.message}`, 'error');
+            }
+        }
+
+        async function updateAfspraken() {
+            try {
+                const response = await fetch(`${PLANNER_API}/afspraken`);
+                const afspraken = await response.json();
+                const list = document.getElementById('afspraken-list');
+
+                if (!afspraken || afspraken.length === 0) {
+                    list.innerHTML =
+                        '<p style="color: #999; text-align: center; padding: 20px;">Geen afspraken</p>';
+                    return;
+                }
+
+                list.innerHTML = afspraken.map(af => `
+                    <div class="afspraak-item">
+                        <div class="afspraak-info">
+                            <div class="afspraak-titel">${af.titel}</div>
+                            <div class="afspraak-time">📅 ${af.start} → ${af.einde}</div>
+                            ${af.locatie ? `<div class="afspraak-location">📍 ${af.locatie}</div>` : ''}
+                        </div>
+                        <button class="btn btn-danger btn-small"
+                            onclick="deleteAfspraak(${af.id})">🗑️</button>
+                    </div>
+                `).join('');
+            } catch (error) {
+                console.error('Error updateAfspraken:', error);
+            }
+        }
+
+        async function updateVandaag() {
+            try {
+                const response = await fetch(`${PLANNER_API}/afspraken/vandaag`);
+                const afspraken = await response.json();
+                const list = document.getElementById('vandaag-list');
+
+                if (!afspraken || afspraken.length === 0) {
+                    list.innerHTML =
+                        '<p style="color: #999; text-align: center; padding: 20px;">Geen afspraken vandaag</p>';
+                    return;
+                }
+
+                list.innerHTML = afspraken.map(af => `
+                    <div class="afspraak-item">
+                        <div class="afspraak-info">
+                            <div class="afspraak-titel">${af.titel}</div>
+                            <div class="afspraak-time">
+                                ⏰ ${af.start.split(' ')[1]} → ${af.einde.split(' ')[1]}
+                            </div>
+                            ${af.locatie ? `<div class="afspraak-location">📍 ${af.locatie}</div>` : ''}
+                        </div>
+                    </div>
+                `).join('');
+            } catch (error) {
+                console.error('Error updateVandaag:', error);
+            }
+        }
+
+        function showStatusMessage(message, type) {
+            const el = document.getElementById('status-message');
+            el.innerHTML = `<div class="status-message ${type}">${message}</div>`;
+            setTimeout(() => { el.innerHTML = ''; }, 5000);
+        }
+
+        async function checkConnectionStatus() {
+            // Assistant
+            try {
+                const res = await fetch(`${ASSISTANT_API}/status`);
+                assistantOnline = res.ok;
+            } catch {
+                assistantOnline = false;
+            }
+
+            // Planner
+            try {
+                const res = await fetch(`${PLANNER_API}/afspraken`);
+                plannerOnline = res.ok;
+            } catch {
+                plannerOnline = false;
+            }
+
+            // Vision / cam+audio (via vision_result in /status)
+            try {
+                const res = await fetch(`${ASSISTANT_API}/status`);
+                camAudioOnline = res.ok;
+            } catch {
+                camAudioOnline = false;
+            }
+
+            updateConnectionStatusUI();
+        }
+
+        function updateConnectionStatusUI() {
+            const statusEl = document.getElementById('connection-status');
+            const textEl = document.getElementById('connection-text');
+
+            const offline = [];
+            if (!assistantOnline) offline.push('Assistant');
+            if (!plannerOnline) offline.push('Planner');
+            if (!camAudioOnline) offline.push('Camera+Audio');
+
+            if (offline.length === 0) {
+                statusEl.className = 'connection-status online';
+                textEl.textContent = '✓ Alle services online';
+            } else {
+                statusEl.className = 'connection-status offline';
+                textEl.textContent = `✗ ${offline.join(', ')} offline`;
+            }
+        }
+    </script>
+</body>
+</html>
